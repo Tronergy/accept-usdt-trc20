@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { openDatabase } from '../src/db.js'
+import { createInvoices } from '../src/invoices.js'
+import { parseUsdt } from '../src/money.js'
+
+// The other tests use PGlite. This one runs in CI against a real server, with several connections at once.
+test('PostgreSQL: parallel invoices and one payment used once', { skip: !process.env.TEST_DATABASE_URL }, async () => {
+  const db = await openDatabase({ databaseUrl: process.env.TEST_DATABASE_URL, demo: false })
+  await db.query('truncate received, invoices, payouts, cursors')
+  const invoices = createInvoices({ db })
+  const made = await Promise.all([1, 2, 3, 4].map(() => invoices.create({ title: 'Book', amount: '25' })))
+  assert.equal(new Set(made.map((invoice) => invoice.amount)).size, 4)
+  const payment = { invoiceId: made[0].id, txid: 'a'.repeat(64), from: 'customer', units: parseUsdt(made[0].amount), at: Date.now() }
+  const results = await Promise.all([1, 2, 3].map(() => invoices.settle(payment)))
+  assert.deepEqual(results.filter(Boolean).length, 1)
+  assert.equal((await invoices.get(made[0].id)).status, 'paid')
+  await db.close()
+})

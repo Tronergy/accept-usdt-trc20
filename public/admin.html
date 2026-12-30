@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>USDT payments</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <main>
+    <h1 id="name">USDT payments</h1>
+    <form id="login" hidden>
+      <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+      <button>Sign in</button>
+      <p>No password set yet? The app prints one in its log at each start.</p>
+      <p id="login-error" role="alert"></p>
+    </form>
+
+    <div id="desk" hidden>
+      <ul id="notices"></ul>
+      <p id="message" role="alert"></p>
+
+      <section>
+        <h2>New invoice</h2>
+        <form id="new-invoice">
+          <label>What is it for? <input id="invoice-title" maxlength="200" required></label>
+          <label>Price in USDT <input id="invoice-amount" inputmode="decimal" placeholder="25.00" required></label>
+          <label>Open for
+            <select id="invoice-hours"><option value="1">1 hour</option><option value="24" selected>1 day</option><option value="168">7 days</option><option value="720">30 days</option></select>
+          </label>
+          <button>Create invoice</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Invoices</h2>
+        <p id="no-invoices">No invoices yet.</p>
+        <table id="invoices" hidden><thead><tr><th>For</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+      </section>
+
+      <section id="unmatched-box" hidden>
+        <h2>Payments without an invoice</h2>
+        <p>These came to your address, but no invoice waits for the amount. An exchange may have changed it.</p>
+        <table><thead><tr><th>Amount</th><th>From</th><th>Time</th><th></th></tr></thead><tbody id="unmatched"></tbody></table>
+      </section>
+
+      <section>
+        <h2>Pay people</h2>
+        <form id="new-payouts">
+          <label>One payment on each line: name, address, amount
+            <textarea id="payout-list" rows="4" spellcheck="false" placeholder="Anna, T..., 120.50" required></textarea>
+          </label>
+          <button>Check and add</button>
+          <ul id="payout-errors" role="alert"></ul>
+        </form>
+        <p id="no-payouts">No payments yet.</p>
+        <table id="payouts" hidden><thead><tr><th>Name</th><th>Address</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+      </section>
+
+      <dialog id="pay">
+        <h2 id="pay-title"></h2>
+        <p>Send from your own wallet <code id="pay-from"></code>. This app never asks for its key.</p>
+        <p><strong id="pay-amount"></strong> USDT <span id="pay-copy-amount"></span></p>
+        <img id="pay-qr" width="200" height="200" alt="">
+        <p><code id="pay-address"></code> <span id="pay-copy-address"></span></p>
+        <p id="pay-fee"></p>
+        <p id="pay-link"></p>
+        <button id="pay-sent" type="button">I sent this payment</button>
+        <button id="pay-demo" type="button" hidden>Simulate this payment</button>
+        <button id="pay-close" type="button">Close</button>
+      </dialog>
+
+      <button id="logout" type="button">Sign out</button>
+    </div>
+  </main>
+  <script type="module" src="/assets/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Pay with USDT</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <main>
+    <p id="demo" hidden>Demo. Do not send money.</p>
+    <p id="shop"></p>
+    <h1 id="title">Loading</h1>
+    <p id="status" role="status"></p>
+
+    <section id="open" hidden>
+      <h2>Send exactly</h2>
+      <p><strong id="amount"></strong> USDT <span id="copy-amount"></span></p>
+      <p>The last digits belong to this invoice. With another amount the shop cannot match your payment by itself.</p>
+      <h2>To this address, on TRON (TRC-20)</h2>
+      <img id="qr" width="200" height="200" alt="">
+      <p><code id="address"></code> <span id="copy-address"></span></p>
+      <p>Open until <span id="until"></span>. If your exchange takes its fee from the amount, add the fee, so that the exact amount arrives.</p>
+      <button id="demo-pay" type="button" hidden>Simulate the payment</button>
+
+      <details id="fee">
+        <summary>What does the transfer cost?</summary>
+        <p id="fee-text"></p>
+        <form id="fee-form" hidden>
+          <label>Address of the wallet that sends the USDT <input id="from" autocomplete="off" spellcheck="false" required></label>
+          <button>Show the energy order</button>
+          <p id="fee-error" role="alert"></p>
+          <p id="fee-link"></p>
+        </form>
+      </details>
+    </section>
+
+    <section id="paid" hidden>
+      <p>Transaction: <a id="tx" rel="noreferrer" target="_blank"></a></p>
+    </section>
+  </main>
+  <script type="module" src="/assets/pay.js"></script>
+</body>
+</html>

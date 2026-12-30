@@ -1,0 +1,6 @@
+/* Plain on purpose. The design is a separate step. */
+body { font-family: system-ui, sans-serif; margin: 0; }
+main { max-width: 56rem; margin: 0 auto; padding: 1rem; }
+label { display: block; margin: .5rem 0; }
+td, code { overflow-wrap: anywhere; }
+textarea { width: 100%; box-sizing: border-box; }
