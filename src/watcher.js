@@ -15,9 +15,9 @@ export function createWatcher({ db, chain, invoices, payouts, config, onPaid, mi
   const saveCursor = (name, at) =>
     db.query('insert into cursors (name, at) values ($1, $2) on conflict (name) do update set at = greatest(cursors.at, excluded.at)', [name, at])
 
-  /** Gives each new transfer to `take`, oldest first. The cursor stops before the first one that is not clear yet. */
+  /** Gives each new transfer to `take`, oldest first. The cursor stops before the first one that is not clear yet. Returns true if there is one. */
   async function read({ name, address, direction, oldest, take }) {
-    if (oldest === null) return
+    if (oldest === null) return false
     const cursor = await readCursor(name)
     let since = Math.max(oldest - 60_000, cursor === null ? 0 : cursor - OVERLAP)
     let clearUntil = null
@@ -31,7 +31,7 @@ export function createWatcher({ db, chain, invoices, payouts, config, onPaid, mi
       }
       if (clearUntil !== null) await saveCursor(name, clearUntil)
       const last = transfers.at(-1)?.at
-      if (complete || last === undefined || last <= since) return
+      if (complete || last === undefined || last <= since) return blocked
       since = last
     }
   }
@@ -89,8 +89,10 @@ export function createWatcher({ db, chain, invoices, payouts, config, onPaid, mi
   async function scan() {
     try {
       const network = config.network
-      await read({ name: `in:${network}:${config.receiveAddress}`, address: config.receiveAddress, direction: 'in', oldest: await invoices.oldestWaiting(), take: takeIncoming })
-      await read({ name: `out:${network}:${config.payoutAddress}`, address: config.payoutAddress, direction: 'out', oldest: await payouts.oldestWaiting(), take: takeOutgoing })
+      const incoming = await read({ name: `in:${network}:${config.receiveAddress}`, address: config.receiveAddress, direction: 'in', oldest: await invoices.oldestWaiting(), take: takeIncoming })
+      const outgoing = await read({ name: `out:${network}:${config.payoutAddress}`, address: config.payoutAddress, direction: 'out', oldest: await payouts.oldestWaiting(), take: takeOutgoing })
+      // Without this the page would only say "Waiting for your payment" to somebody who has paid.
+      if (incoming || outgoing) throw new Error('A payment is there, but the nodes cannot confirm it yet')
       state.lastOk = now()
       state.error = null
     } catch (error) {
