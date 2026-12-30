@@ -20,8 +20,13 @@ export function showQr(image, svg, address) {
   image.alt = `QR code of the address ${address}`
 }
 
-export function copyButton(text, label) {
-  const button = el('button', { type: 'button', textContent: label })
+export function showAmount(target, amount) {
+  target.textContent = amount
+  target.classList.toggle('long-amount', amount.length >= 14)
+}
+
+export function copyButton(text, label, caption = 'Copy') {
+  const button = el('button', { type: 'button', textContent: caption, ariaLabel: label, ariaLive: 'polite' })
   button.onclick = async () => {
     try {
       await navigator.clipboard.writeText(text)
@@ -29,12 +34,17 @@ export function copyButton(text, label) {
     } catch {
       button.textContent = 'Select the text and copy it'
     }
-    setTimeout(() => { button.textContent = label }, 2000)
+    button.ariaLabel = button.textContent
+    setTimeout(() => {
+      button.textContent = caption
+      button.ariaLabel = label
+    }, 2000)
   }
   return button
 }
 
-export const time = (ms) => new Date(ms).toLocaleString()
+const localTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+export const time = (ms) => localTime.format(ms)
 
 /** The cost for the person who sends, in plain words. Parts that could not be read are left out. */
 export function feeText(fee, providerName) {

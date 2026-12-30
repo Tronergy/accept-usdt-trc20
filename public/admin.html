@@ -4,25 +4,37 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>USDT payments</title>
+  <title>Accept USDT (TRC-20)</title>
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
-  <main>
-    <h1 id="name">USDT payments</h1>
-    <form id="login" hidden>
-      <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
-      <button>Sign in</button>
-      <p>No password set yet? The app prints one in its log at each start.</p>
-      <p id="login-error" role="alert"></p>
+  <header>
+    <div class="wrap bar">
+      <p class="word" id="name">Accept USDT</p>
+      <nav id="links" aria-label="Payments" hidden>
+        <a href="#invoice-list">Invoices</a>
+        <a href="#unmatched-box" id="review-link" hidden>Unmatched</a>
+        <a href="#people">Pay people</a>
+      </nav>
+      <button id="logout" type="button" class="line" hidden>Sign out</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p id="message" role="alert"></p>
+    <form id="login" class="hero" hidden>
+      <h1>Accept USDT <span>on TRON (TRC-20)</span></h1>
+      <div class="fields">
+        <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+        <p id="login-error" role="alert"></p>
+        <button>Sign in</button>
+        <p>Haven’t set a password? Find it in the app’s startup log.</p>
+      </div>
     </form>
 
     <div id="desk" hidden>
       <ul id="notices"></ul>
-      <p id="message" role="alert"></p>
-
       <section>
-        <h2>New invoice</h2>
+        <h1 class="display">New <span>invoice</span></h1>
         <form id="new-invoice">
           <label>What is it for? <input id="invoice-title" maxlength="200" required></label>
           <label>Price in USDT <input id="invoice-amount" inputmode="decimal" placeholder="25.00" required></label>
@@ -31,47 +43,79 @@
           </label>
           <button>Create invoice</button>
         </form>
+        <p id="invoice-feedback" role="status"></p>
       </section>
 
-      <section>
-        <h2>Invoices</h2>
+      <section id="invoice-list">
+        <h2 class="display">Invoices</h2>
         <p id="no-invoices">No invoices yet.</p>
-        <table id="invoices" hidden><thead><tr><th>For</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+        <table id="invoices" aria-label="Invoices" hidden>
+          <thead><tr><th>For</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
       </section>
 
       <section id="unmatched-box" hidden>
-        <h2>Payments without an invoice</h2>
-        <p>These came to your address, but no invoice waits for the amount. An exchange may have changed it.</p>
-        <table><thead><tr><th>Amount</th><th>From</th><th>Time</th><th></th></tr></thead><tbody id="unmatched"></tbody></table>
+        <h2 class="display">Payments without an invoice</h2>
+        <p>No invoice matches these amounts. An exchange may have deducted a fee.</p>
+        <table aria-label="Payments without an invoice">
+          <thead><tr><th>Amount</th><th>From</th><th>Time</th><th>Actions</th></tr></thead>
+          <tbody id="unmatched"></tbody>
+        </table>
       </section>
 
-      <section>
-        <h2>Pay people</h2>
+      <section id="people">
+        <h2 class="display">Pay <span>people</span></h2>
         <form id="new-payouts">
-          <label>One payment on each line: name, address, amount
-            <textarea id="payout-list" rows="4" spellcheck="false" placeholder="Anna, T..., 120.50" required></textarea>
+          <label>One payment per line
+            <span class="hint">Name, TRON address, amount in USDT</span>
+            <textarea id="payout-list" rows="4" spellcheck="false" placeholder="Anna, T…, 120.50" required></textarea>
           </label>
           <button>Check and add</button>
           <ul id="payout-errors" role="alert"></ul>
         </form>
         <p id="no-payouts">No payments yet.</p>
-        <table id="payouts" hidden><thead><tr><th>Name</th><th>Address</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+        <table id="payouts" aria-label="Payments to people" hidden>
+          <thead><tr><th>Name</th><th>Address</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
       </section>
 
-      <dialog id="pay">
-        <h2 id="pay-title"></h2>
-        <p>Send from your own wallet <code id="pay-from"></code>. This app never asks for its key.</p>
-        <p><strong id="pay-amount"></strong> USDT <span id="pay-copy-amount"></span></p>
-        <img id="pay-qr" width="200" height="200" alt="">
-        <p><code id="pay-address"></code> <span id="pay-copy-address"></span></p>
-        <p id="pay-fee"></p>
-        <p id="pay-link"></p>
-        <button id="pay-sent" type="button">I sent this payment</button>
-        <button id="pay-demo" type="button" hidden>Simulate this payment</button>
-        <button id="pay-close" type="button">Close</button>
+      <dialog id="pay" aria-labelledby="pay-title">
+        <div class="ink">
+          <div class="bar">
+            <h2 id="pay-title" tabindex="-1" autofocus></h2>
+            <button id="pay-close" type="button" class="line">Close</button>
+          </div>
+          <p id="pay-warning" class="notice mono" hidden>Demo. Do not send money.</p>
+          <div>
+            <p class="mono">Send from your wallet</p>
+            <code id="pay-from"></code>
+          </div>
+          <div class="payment">
+            <div>
+              <p class="mono">Send exactly</p>
+              <div class="copy">
+                <strong class="number"><span id="pay-amount"></span> <small>USDT</small></strong>
+                <span id="pay-copy-amount"></span>
+              </div>
+              <p class="mono">Recipient’s TRON address</p>
+              <div class="copy">
+                <code id="pay-address"></code>
+                <span id="pay-copy-address"></span>
+              </div>
+            </div>
+            <img id="pay-qr" width="148" height="148" alt="">
+          </div>
+          <div class="note">
+            <p id="pay-fee"></p>
+            <p id="pay-link"></p>
+          </div>
+          <p id="pay-error" role="alert"></p>
+          <button id="pay-sent" type="button">I sent this payment</button>
+          <button id="pay-demo" type="button" class="line" hidden>Simulate this payment</button>
+        </div>
       </dialog>
-
-      <button id="logout" type="button">Sign out</button>
     </div>
   </main>
   <script type="module" src="/assets/admin.js"></script>

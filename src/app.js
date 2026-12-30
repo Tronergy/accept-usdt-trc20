@@ -11,7 +11,15 @@ import { parseUsdt } from './money.js'
 import { createSessions, sameSecret } from './session.js'
 
 const file = (name) => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8')
-const ASSETS = { 'admin.js': 'text/javascript', 'pay.js': 'text/javascript', 'common.js': 'text/javascript', 'style.css': 'text/css' }
+const ASSETS = new Map([
+  ['admin.js', ['admin.js', 'text/javascript; charset=utf-8']],
+  ['pay.js', ['pay.js', 'text/javascript; charset=utf-8']],
+  ['common.js', ['common.js', 'text/javascript; charset=utf-8']],
+  ['style.css', ['style.css', 'text/css; charset=utf-8']],
+  ['archivo-w62-latin.woff2', ['fonts/archivo-w62-latin.woff2', 'font/woff2']],
+  ['archivo-w100-latin.woff2', ['fonts/archivo-w100-latin.woff2', 'font/woff2']],
+  ['martian-mono-w100-latin.woff2', ['fonts/martian-mono-w100-latin.woff2', 'font/woff2']],
+])
 
 export function createApp({ config, invoices, payouts, watcher, fees, provider, demoChain = null }) {
   const app = new Hono()
@@ -19,7 +27,7 @@ export function createApp({ config, invoices, payouts, watcher, fees, provider, 
   const qr = (text) => QRCode.toString(text, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' })
 
   app.use(secureHeaders({
-    contentSecurityPolicy: { defaultSrc: ["'self'"], imgSrc: ["'self'", 'data:'], objectSrc: ["'none'"], baseUri: ["'none'"], formAction: ["'self'"], frameAncestors: ["'self'"] },
+    contentSecurityPolicy: { defaultSrc: ["'self'"], fontSrc: ["'self'"], imgSrc: ["'self'", 'data:'], objectSrc: ["'none'"], baseUri: ["'none'"], formAction: ["'self'"], frameAncestors: ["'self'"] },
     referrerPolicy: 'no-referrer',
   }))
   app.use('/api/*', bodyLimit({ maxSize: 100_000 }))
@@ -37,8 +45,10 @@ export function createApp({ config, invoices, payouts, watcher, fees, provider, 
   app.get('/', (c) => c.html(file('admin.html')))
   app.get('/pay/:id', (c) => c.html(file('pay.html')))
   app.get('/assets/:name', (c) => {
-    const type = ASSETS[c.req.param('name')]
-    return type ? c.body(file(c.req.param('name')), 200, { 'Content-Type': `${type}; charset=utf-8` }) : c.notFound()
+    const asset = ASSETS.get(c.req.param('name'))
+    if (!asset) return c.notFound()
+    const [path, type] = asset
+    return c.body(readFileSync(new URL(`../public/${path}`, import.meta.url)), 200, { 'Content-Type': type })
   })
   app.get('/health', (c) => c.json({ ok: true, demo: config.demo, lastCheck: watcher.state.lastOk, problem: watcher.state.error }))
 

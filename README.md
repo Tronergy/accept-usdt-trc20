@@ -1,5 +1,7 @@
 # Accept USDT (TRC-20) in your own app
 
+![The invoice page: amount, address, QR code and status](docs/screen.png)
+
 A small web app for people who want to be paid in USDT on TRON, without a payment company.
 
 - **Invoice page:** a link with the amount, address and QR code. It turns to "Paid" by itself.
@@ -61,7 +63,7 @@ The answer has `payPath`, the page for your customer. The same `reference` alway
 - **A payment counts when it is final**, usually after about a minute.
 - **USDT payments cannot be taken back.** For a refund you send a new payment. Ask the customer for an address, because the sending address can belong to an exchange.
 - **Your host has to run.** If it sleeps, payments are found when somebody opens the invoice or your desk.
-- The pages are plain on purpose. Style them as you like in `public/`.
+- Style the pages as you like in `public/`. The fonts Archivo and Martian Mono are under the SIL Open Font License, texts beside the files.
 - You are responsible for taxes and the rules in your country.
 
 ## The network fee

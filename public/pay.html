@@ -8,37 +8,63 @@
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
-  <main>
-    <p id="demo" hidden>Demo. Do not send money.</p>
-    <p id="shop"></p>
-    <h1 id="title">Loading</h1>
-    <p id="status" role="status"></p>
+  <header>
+    <div class="wrap bar">
+      <p class="word" id="shop"></p>
+      <p class="mono notice" id="demo" hidden>Demo. Do not send money.</p>
+    </div>
+  </header>
+  <main class="wrap hero">
+    <div class="intro">
+      <h1 id="title">Loading</h1>
+      <p class="lead" id="item"></p>
+      <p id="expiry" hidden>Open until <time id="until"></time></p>
+    </div>
 
-    <section id="open" hidden>
-      <h2>Send exactly</h2>
-      <p><strong id="amount"></strong> USDT <span id="copy-amount"></span></p>
-      <p>The last digits belong to this invoice. With another amount the shop cannot match your payment by itself.</p>
-      <h2>To this address, on TRON (TRC-20)</h2>
-      <img id="qr" width="200" height="200" alt="">
-      <p><code id="address"></code> <span id="copy-address"></span></p>
-      <p>Open until <span id="until"></span>. If your exchange takes its fee from the amount, add the fee, so that the exact amount arrives.</p>
+    <div class="checkout">
+      <section id="open" class="ink" aria-label="Payment details" hidden>
+        <div class="payment">
+          <div>
+            <p class="mono">Send exactly</p>
+            <div class="copy">
+              <strong class="number"><span id="amount"></span> <small>USDT</small></strong>
+              <span id="copy-amount"></span>
+            </div>
+            <p class="mono">TRON address</p>
+            <div class="copy">
+              <code id="address"></code>
+              <span id="copy-address"></span>
+            </div>
+          </div>
+          <img id="qr" width="148" height="148" alt="">
+        </div>
+        <p class="note notice">The last digits identify your invoice. If your exchange deducts a fee, add it so the exact amount arrives.</p>
+      </section>
+      <p id="status" role="status"></p>
       <button id="demo-pay" type="button" hidden>Simulate the payment</button>
-
-      <details id="fee">
+      <details id="fee" hidden>
         <summary>What does the transfer cost?</summary>
         <p id="fee-text"></p>
         <form id="fee-form" hidden>
-          <label>Address of the wallet that sends the USDT <input id="from" autocomplete="off" spellcheck="false" required></label>
+          <label>Sending wallet address <textarea id="from" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" required></textarea></label>
           <button>Show the energy order</button>
           <p id="fee-error" role="alert"></p>
-          <p id="fee-link"></p>
+          <p id="fee-link" role="status"></p>
         </form>
       </details>
-    </section>
 
-    <section id="paid" hidden>
-      <p>Transaction: <a id="tx" rel="noreferrer" target="_blank"></a></p>
-    </section>
+      <section id="paid" class="ink" hidden>
+        <h2 id="receipt-shop"></h2>
+        <div>
+          <p class="mono">Invoice amount · TRON (TRC-20)</p>
+          <p class="number"><span id="received"></span> <small>USDT</small></p>
+        </div>
+        <div class="note">
+          <p class="mono">Transaction ID</p>
+          <a id="tx" rel="noreferrer" target="_blank"></a>
+        </div>
+      </section>
+    </div>
   </main>
   <script type="module" src="/assets/pay.js"></script>
 </body>
