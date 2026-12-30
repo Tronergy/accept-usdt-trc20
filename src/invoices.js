@@ -100,8 +100,9 @@ export function createInvoices({ db, now = Date.now }) {
       return row ? view(row) : null
     },
 
+    /** From when on transfers matter. A paid invoice counts too for a while, because a customer can pay it twice. */
     oldestWaiting: async () => {
-      const [row] = await db.query('select min(created_at) as at from invoices where paid_tx is null and not released')
+      const [row] = await db.query('select min(created_at) as at from invoices where (paid_tx is null and not released) or paid_at > $1', [now() - HOLD])
       return row.at === null ? null : Number(row.at)
     },
 
