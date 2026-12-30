@@ -13,7 +13,9 @@ Made for Replit, Cursor, Claude Code, Codex and similar tools: [AGENTS.md](AGENT
 
 ## Try it
 
-You need Node.js 22 or newer.
+[Open the demo in StackBlitz](https://stackblitz.com/github/Tronergy/accept-usdt-trc20/tree/main). Wait for the server to start, then choose **Open Preview in new tab**. If prompted, select **Connect to Project**. Sign in with the temporary password printed in the terminal. Create an invoice, open it and choose **Simulate the payment**. No real funds are involved.
+
+To run locally, use Node.js 22 or newer.
 
 ```sh
 git clone https://github.com/Tronergy/accept-usdt-trc20.git
