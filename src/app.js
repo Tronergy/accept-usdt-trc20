@@ -64,7 +64,8 @@ export function createApp({ config, invoices, payouts, watcher, fees, provider, 
     let invoice = await publicInvoice(id)
     if (!invoice) return c.json({ error: 'This invoice does not exist. Check the link.' }, 404)
     // Hosts that let the app sleep between visits have no timer, so an open page also asks for a check.
-    if (invoice.status === 'open') watcher.check()
+    // Also after the end: a payment from the last minute becomes final only then.
+    if (invoice.status !== 'paid') watcher.check()
     const open = invoice.status === 'open'
     return c.json({
       invoice,

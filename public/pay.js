@@ -4,7 +4,7 @@ const id = location.pathname.split('/').pop()
 const TEXT = {
   open: 'Waiting for your payment. Confirmation takes about a minute.',
   paid: 'Paid. Thank you.',
-  expired: 'Do not pay this invoice. Ask the shop for a new one. If you already paid, contact the shop.',
+  expired: 'If you already paid, do not pay again. We’ll keep looking for your payment, and the shop can find it too. If you did not pay, ask the shop for a new invoice.',
 }
 const HEADINGS = {
   open: ['Pay with USDT', 'on TRON (TRC-20)'],
@@ -28,7 +28,7 @@ function draw({ invoice, shopName, demo, network, payTo, fee, feeProvider, explo
     $('item').textContent = invoice.title
   }
   $('status').classList.toggle('sr-only', invoice.status === 'paid')
-  showStatus(invoice.status === 'open' && chainProblem
+  showStatus(invoice.status !== 'paid' && chainProblem
     ? 'We can’t check TRON right now. If you paid, do not pay again. We’ll keep checking.'
     : TEXT[invoice.status])
   $('expiry').hidden = $('fee').hidden = invoice.status !== 'open'
@@ -59,7 +59,8 @@ async function refresh() {
   let wait = 5000
   try {
     draw(await api(`/api/pay/${encodeURIComponent(id)}`))
-    if (drawn !== 'open') return
+    if (drawn === 'paid') return
+    if (drawn === 'expired') wait = 30_000
   } catch (error) {
     showStatus(error.status === 404 ? error.message : 'No connection to the shop. If you paid, do not pay again. Trying again.')
     $('open').hidden = $('expiry').hidden = $('fee').hidden = $('demo-pay').hidden = true
