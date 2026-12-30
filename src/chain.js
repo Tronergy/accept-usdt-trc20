@@ -44,6 +44,7 @@ export function createChain({ index, nodes, usdt, tronGridKey, pause = PAUSE_WIT
   return {
     /**
      * Confirmed USDT transfers of one address, oldest first, one entry for each transaction.
+     * More than one row can be several transfers in one transaction, or a page that TronGrid gave twice.
      * `complete` is false when there was more to read. This list only proposes payments: verify() decides.
      */
     async transfers({ address, direction, since }) {
@@ -67,8 +68,11 @@ export function createChain({ index, nodes, usdt, tronGridKey, pause = PAUSE_WIT
           if (item.type !== 'Transfer' || item.token_info?.address !== usdt) continue
           const key = direction === 'in' ? item.transaction_id : `${item.transaction_id}:${item.to}`
           const known = found.get(key)
-          if (known) known.units += BigInt(item.value)
-          else found.set(key, { txid: item.transaction_id, from: item.from, to: item.to, units: BigInt(item.value), at: item.block_timestamp })
+          if (known) {
+            known.units += BigInt(item.value)
+            known.rows += 1
+          }
+          else found.set(key, { txid: item.transaction_id, from: item.from, to: item.to, units: BigInt(item.value), at: item.block_timestamp, rows: 1 })
         }
         fingerprint = body.meta?.fingerprint
         if (!fingerprint) return { transfers: [...found.values()], complete: true }

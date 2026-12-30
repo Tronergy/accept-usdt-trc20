@@ -5,7 +5,7 @@ This app takes USDT (TRC-20) payments to the owner's wallet and helps them pay p
 ## Never
 
 1. **Never add a private key, a seed phrase or signing.** The app knows only public addresses. That is why a break-in cannot empty a wallet. If the owner wants automatic payouts, build a separate service with its own small wallet and say what can go wrong.
-2. **Never mark an invoice or payout as paid without `chain.verify()`.** Not from a customer's message, a screenshot, a transaction ID alone or the TronGrid list. The only other way is `invoices.assign()`, where the owner decides.
+2. **Never mark an invoice or payout as paid without `chain.verify()`.** Not from a customer's message, a screenshot, a transaction ID alone or the TronGrid list. The only other way is `invoices.assign()`, where the owner decides which invoice a payment belongs to. Call `watcher.confirm()` before it.
 3. **Never use floats for money.** Amounts are BigInt millionths of a USDT. Read them with `parseUsdt`, show them with `formatUsdt`. Never use `Number(amount)` or `parseFloat`.
 4. **Never change the amount that the customer sees.** The last digits find the invoice. Do not round, shorten or reformat it, and keep the copy button.
 5. **Never make `RECEIVE_ADDRESS` or `PAYOUT_ADDRESS` editable in the web page.** Someone with the password could send all payments to themselves.

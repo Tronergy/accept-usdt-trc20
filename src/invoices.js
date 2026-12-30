@@ -118,6 +118,11 @@ export function createInvoices({ db, now = Date.now }) {
 
     isKnown: async (txid) => (await db.query('select 1 from received where txid = $1', [txid])).length > 0,
 
+    async received(txid) {
+      const [row] = await db.query('select units from received where txid = $1 and invoice_id is null and not closed', [txid])
+      return row ? { units: BigInt(row.units) } : null
+    },
+
     unmatched: async () =>
       (await db.query('select * from received where invoice_id is null and not closed order by at desc limit 200')).map((row) => ({
         txid: row.txid,

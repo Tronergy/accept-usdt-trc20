@@ -36,8 +36,19 @@ export function createWatcher({ db, chain, invoices, payouts, config, onPaid, mi
     }
   }
 
-  async function takeIncoming(transfer) {
-    if (await invoices.isKnown(transfer.txid)) return true
+  /** Several rows for one transaction are not a sum to trust. The nodes say how much arrived. Null: not clear yet. */
+  async function withCheckedUnits(transfer, from) {
+    if (!(transfer.rows > 1)) return transfer
+    const verdict = await chain.verify({ txid: transfer.txid, to: transfer.to, from, units: transfer.units })
+    if (TRY_AGAIN.has(verdict.reason)) return null
+    const units = BigInt(verdict.received ?? 0)
+    return units > 0n ? { ...transfer, units } : transfer
+  }
+
+  async function takeIncoming(listed) {
+    if (await invoices.isKnown(listed.txid)) return true
+    const transfer = await withCheckedUnits(listed)
+    if (!transfer) return false
     const invoice = await invoices.waitingFor(transfer)
     if (!invoice) {
       await invoices.keepUnmatched({ ...transfer, note: 'No invoice waits for this amount.' })
@@ -53,8 +64,10 @@ export function createWatcher({ db, chain, invoices, payouts, config, onPaid, mi
     return true
   }
 
-  async function takeOutgoing(transfer) {
-    if (await payouts.isKnown(transfer.txid, transfer.to)) return true
+  async function takeOutgoing(listed) {
+    if (await payouts.isKnown(listed.txid, listed.to)) return true
+    const transfer = await withCheckedUnits(listed, config.payoutAddress)
+    if (!transfer) return false
     const payout = await payouts.waitingFor(transfer)
     if (!payout) return true
     const verdict = await chain.verify({ txid: transfer.txid, to: transfer.to, from: config.payoutAddress, units: transfer.units })
@@ -89,6 +102,15 @@ export function createWatcher({ db, chain, invoices, payouts, config, onPaid, mi
 
   return {
     state,
+    /** Asks the nodes before the owner gives a transfer to an invoice. The list alone is no proof. */
+    async confirm(txid) {
+      const money = await invoices.received(txid)
+      if (!money) throw new TypeError('This payment is not in the list any more.')
+      const verdict = await chain.verify({ txid, to: config.receiveAddress, units: money.units })
+      if (verdict.ok) return
+      if (TRY_AGAIN.has(verdict.reason)) throw new TypeError('TRON could not confirm this payment now. Nothing was changed. Try again in a minute.')
+      throw new TypeError(`This is not a real payment of this amount. The nodes say: ${verdict.reason}. Do not deliver for it.`)
+    },
     /** Safe to call as often as you like: one scan at a time, with a pause between them. */
     check({ force = false } = {}) {
       if (running) return running

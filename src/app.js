@@ -140,6 +140,7 @@ export function createApp({ config, invoices, payouts, watcher, fees, provider, 
   guarded.post('/invoices', async (c) => c.json({ invoice: await invoices.create(await readBody(c)) }, 201))
   guarded.post('/unmatched/assign', async (c) => {
     const { txid, invoiceId } = await readBody(c)
+    await watcher.confirm(String(txid))
     await invoices.assign({ txid: String(txid), invoiceId: String(invoiceId) })
     watcher.check({ force: true })
     return c.json({ ok: true })

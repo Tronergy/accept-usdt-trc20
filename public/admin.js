@@ -75,6 +75,7 @@ function draw(data) {
         }),
         button('Not for an invoice', () => api('/api/admin/unmatched/close', { txid: money.txid })),
         txLink(money.txid),
+        ` ${money.note ?? ''}`,
       ])
     }))
   }
