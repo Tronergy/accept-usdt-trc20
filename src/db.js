@@ -61,7 +61,9 @@ async function openPostgres(connectionString) {
   return {
     kind: 'postgres',
     query: async (sql, values = []) => (await pool.query(sql, values)).rows,
-    script: (sql) => pool.query(sql),
+    // The lock lets a second copy of the app wait, when both start at the same moment. Several statements in one query are one transaction.
+    script: (sql) => pool.query(`select pg_advisory_xact_lock(7412058);
+${sql}`),
     async transaction(work) {
       const client = await pool.connect()
       try {

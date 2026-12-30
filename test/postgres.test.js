@@ -17,3 +17,18 @@ test('PostgreSQL: parallel invoices and one payment used once', { skip: !process
   assert.equal((await invoices.get(made[0].id)).status, 'paid')
   await db.close()
 })
+
+test('PostgreSQL: two copies can start at the same moment on an empty database', { skip: !process.env.TEST_DATABASE_URL }, async () => {
+  const { default: pg } = await import('pg')
+  const admin = new pg.Client(process.env.TEST_DATABASE_URL)
+  await admin.connect()
+  try {
+    for (let round = 0; round < 3; round++) {
+      await admin.query('drop table if exists received, invoices, payouts, cursors')
+      const opened = await Promise.all([1, 2, 3].map(() => openDatabase({ databaseUrl: process.env.TEST_DATABASE_URL, demo: false })))
+      await Promise.all(opened.map((db) => db.close()))
+    }
+  } finally {
+    await admin.end()
+  }
+})
