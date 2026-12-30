@@ -10,9 +10,9 @@ import { createPayouts } from './payouts.js'
 import { createWatcher } from './watcher.js'
 
 /** Puts all parts together. The tests use it with their own chain. */
-export async function setUp(config, { chain, onPaid = defaultOnPaid, minGap } = {}) {
+export async function setUp(config, { chain, onPaid = defaultOnPaid, minGap, db: givenDb } = {}) {
   const demoChain = config.demo ? createDemoChain() : null
-  const db = await openDatabase(config)
+  const db = givenDb ?? await openDatabase(config)
   const invoices = createInvoices({ db })
   const payouts = createPayouts({ db, ownAddress: config.payoutAddress })
   const usedChain = chain ?? demoChain ?? createChain(config)
