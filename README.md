@@ -58,7 +58,7 @@ The answer has `payPath`, the page for your customer. The same `reference` alway
 
 ## What you should know
 
-- **Each invoice has its own amount**, for example 25.014 for a price of 25. A USDT transfer has no field for a message, so the last digits show which invoice it pays. Up to 99 invoices with the same price can wait at once.
+- **Each invoice has its own amount**, for example 25.014 for a price of 25. A USDT transfer has no field for a message, so the last digits show which invoice it pays. Up to 90 invoices with the same price can wait at once.
 - **Some exchanges round the amount or take their fee from it.** Such a payment is shown to you under "Payments without an invoice", and you choose where it belongs.
 - **A payment counts when it is final**, usually after about a minute.
 - **USDT payments cannot be taken back.** For a refund you send a new payment. Ask the customer for an address, because the sending address can belong to an exchange.

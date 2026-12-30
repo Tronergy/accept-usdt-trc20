@@ -5,7 +5,8 @@ import { formatUsdt, parseUsdt } from './money.js'
 const DAY = 86_400_000
 /** How long an unpaid or just paid amount stays reserved, so that a late or second payment cannot hit another invoice. */
 export const HOLD = 7 * DAY
-const TAILS = 99
+/** The last digits, 1 to 99, without 10, 20 and so on: a payment that somebody rounded to cents must not fit another invoice. */
+const TAILS = Array.from({ length: 99 }, (_, index) => index + 1).filter((tail) => tail % 10 !== 0)
 /** Block times and the clock of this server can differ a little. */
 const CLOCK_SLACK = 10_000
 
@@ -53,13 +54,18 @@ export function createInvoices({ db, now = Date.now }) {
       await db.query('update invoices set released = true where paid_tx is null and not released and expires_at < $1', [time - HOLD])
       for (let attempt = 0; attempt < 5; attempt++) {
         const taken = await db.query(
-          'select amount_units from invoices where amount_units between $1 and $2 and ((paid_tx is null and not released) or paid_at > $3)',
-          [(base + 1_000n).toString(), (base + BigInt(TAILS) * 1_000n).toString(), time - HOLD],
+          'select amount_units from invoices where (paid_tx is null and not released) or paid_at > $1',
+          [time - HOLD],
         )
         const used = new Set(taken.map((row) => String(row.amount_units)))
-        const free = Array.from({ length: TAILS }, (_, tail) => base + BigInt(tail + 1) * 1_000n).filter((units) => !used.has(units.toString()))
-        if (free.length === 0) throw new TypeError(`${TAILS} invoices with this price are waiting. Change the price by 0.10 USDT or wait until one ends.`)
-        const units = free[randomInt(free.length)]
+        const free = TAILS.map((tail) => base + BigInt(tail) * 1_000n).filter((units) => !used.has(units.toString()))
+        if (free.length === 0) throw new TypeError(`${TAILS.length} invoices with this price are waiting. Change the price by 0.10 USDT or wait until one ends.`)
+        // An exchange that takes a fee like 1.00 or 0.50 keeps the last digits. So prefer digits that no other price uses now.
+        const digits = (units) => BigInt(units) % 100_000n
+        const usedDigits = new Set([...used].map(digits))
+        const own = free.filter((units) => !usedDigits.has(digits(units)))
+        const pick = own.length > 0 ? own : free
+        const units = pick[randomInt(pick.length)]
         try {
           const [row] = await db.query(
             'insert into invoices (id, reference, title, base_units, amount_units, created_at, expires_at) values ($1, $2, $3, $4, $5, $6, $7) returning *',

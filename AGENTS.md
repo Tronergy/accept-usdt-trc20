@@ -28,7 +28,7 @@ This app takes USDT (TRC-20) payments to the owner's wallet and helps them pay p
 
 ## How a payment is found
 
-1. `invoices.create` gives the invoice its own amount, the price plus 0.001 to 0.099.
+1. `invoices.create` gives the invoice its own amount, the price plus 0.001 to 0.099, never a round cent.
 2. `watcher.js` reads the confirmed transfers from TronGrid. This only proposes a payment.
 3. `chain.verify` asks the nodes if the transaction is final and moved exactly this amount.
 4. `invoices.settle` saves the transaction ID and the invoice in one database transaction.

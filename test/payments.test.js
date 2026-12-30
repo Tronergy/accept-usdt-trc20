@@ -110,11 +110,11 @@ test('onPaid runs again after it failed', async () => {
   assert.equal(runs, 2)
 })
 
-test('99 invoices with one price get 99 amounts, also at the same moment, and number 100 is refused', async () => {
+test('90 invoices with one price get 90 amounts, also at the same moment, and number 91 is refused', async () => {
   const { invoices } = await desk()
   const made = []
-  for (let round = 0; round < 33; round++) made.push(...await Promise.all([1, 2, 3].map(() => invoices.create({ title: 'Book', amount: '25' }))))
-  assert.equal(new Set(made.map((invoice) => invoice.amount)).size, 99)
+  for (let round = 0; round < 30; round++) made.push(...await Promise.all([1, 2, 3].map(() => invoices.create({ title: 'Book', amount: '25' }))))
+  assert.equal(new Set(made.map((invoice) => invoice.amount)).size, 90)
   await assert.rejects(invoices.create({ title: 'Book', amount: '25' }), /waiting/)
   await invoices.create({ title: 'Book', amount: '25.1' })
 })
@@ -129,7 +129,7 @@ test('the amount of an ended or paid invoice stays reserved', async () => {
   const paid = await invoices.get(invoice.id)
   assert.equal(paid.status, 'paid')
   assert.equal(paid.late, true)
-  for (let index = 0; index < 98; index++) assert.notEqual((await invoices.create({ title: 'Book', amount: '25' })).amount, invoice.amount)
+  for (let index = 0; index < 89; index++) assert.notEqual((await invoices.create({ title: 'Book', amount: '25' })).amount, invoice.amount)
   await assert.rejects(invoices.create({ title: 'Book', amount: '25' }), /waiting/)
   await db.query('update invoices set paid_at = paid_at - $1 where id = $2', [HOLD + 1000, invoice.id])
   assert.equal((await invoices.create({ title: 'Book', amount: '25' })).amount, invoice.amount)
