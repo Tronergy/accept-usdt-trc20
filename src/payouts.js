@@ -40,7 +40,7 @@ export function parsePayoutList(text, { ownAddress }) {
   return { rows, errors }
 }
 
-export function createPayouts({ db, ownAddress, now = Date.now }) {
+export function createPayouts({ db, ownAddress, network, now = Date.now }) {
   const view = (row) => ({
     id: row.id,
     name: row.name,
@@ -63,8 +63,8 @@ export function createPayouts({ db, ownAddress, now = Date.now }) {
         await db.transaction(async (query) => {
           for (const row of rows) {
             current = row
-            await query('insert into payouts (id, name, address, units, created_at) values ($1, $2, $3, $4, $5)', [
-              randomBytes(12).toString('base64url'), row.name, row.address, row.units.toString(), now(),
+            await query('insert into payouts (id, name, address, units, created_at, network) values ($1, $2, $3, $4, $5, $6)', [
+              randomBytes(12).toString('base64url'), row.name, row.address, row.units.toString(), now(), network,
             ])
           }
         })
@@ -75,10 +75,10 @@ export function createPayouts({ db, ownAddress, now = Date.now }) {
       return { added: rows.length, errors: [] }
     },
 
-    list: async () => (await db.query('select * from payouts order by (paid_tx is null and cancelled_at is null) desc, created_at desc, name limit 500')).map(view),
+    list: async () => (await db.query('select * from payouts where network = $1 order by (paid_tx is null and cancelled_at is null) desc, created_at desc, name limit 500', [network])).map(view),
 
     async get(id) {
-      const [row] = await db.query('select * from payouts where id = $1', [id])
+      const [row] = await db.query('select * from payouts where id = $1 and network = $2', [id, network])
       return row ? view(row) : null
     },
 
@@ -88,12 +88,12 @@ export function createPayouts({ db, ownAddress, now = Date.now }) {
     cancel: async (id) => (await db.query('update payouts set cancelled_at = $2 where id = $1 and paid_tx is null and marked_sent_at is null and cancelled_at is null returning id', [id, now()])).length > 0,
 
     async waitingFor({ to, units, at }) {
-      const [row] = await db.query('select * from payouts where address = $1 and units = $2 and paid_tx is null and cancelled_at is null and created_at <= $3', [to, units.toString(), at + CLOCK_SLACK])
+      const [row] = await db.query('select * from payouts where address = $1 and units = $2 and paid_tx is null and cancelled_at is null and created_at <= $3 and network = $4', [to, units.toString(), at + CLOCK_SLACK, network])
       return row ? view(row) : null
     },
 
     oldestWaiting: async () => {
-      const [row] = await db.query('select min(created_at) as at from payouts where paid_tx is null and cancelled_at is null')
+      const [row] = await db.query('select min(created_at) as at from payouts where paid_tx is null and cancelled_at is null and network = $1', [network])
       return row.at === null ? null : Number(row.at)
     },
 

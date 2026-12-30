@@ -56,8 +56,8 @@ export function createApp({ config, invoices, payouts, watcher, fees, provider, 
   const publicInvoice = async (id) => {
     const invoice = await invoices.get(id)
     if (!invoice) return null
-    const { title, price, amount, expiresAt, status, paidTx, paidAt, late } = invoice
-    return { id, title, price, amount, expiresAt, status, paidTx, paidAt, late }
+    const { title, price, amount, payTo, expiresAt, status, paidTx, paidAt, late } = invoice
+    return { id, title, price, amount, payTo, expiresAt, status, paidTx, paidAt, late }
   }
   app.get('/api/pay/:id', async (c) => {
     const id = c.req.param('id')
@@ -72,8 +72,8 @@ export function createApp({ config, invoices, payouts, watcher, fees, provider, 
       demo: config.demo,
       network: config.network,
       explorer: invoice.paidTx && !config.demo ? config.explorer + invoice.paidTx : null,
-      payTo: open ? { address: config.receiveAddress, qr: await qr(config.receiveAddress) } : null,
-      fee: open ? await fees.forTransfer({ to: config.receiveAddress }) : null,
+      payTo: open ? { address: invoice.payTo, qr: await qr(invoice.payTo) } : null,
+      fee: open ? await fees.forTransfer({ to: invoice.payTo }) : null,
       feeProvider: provider?.name ?? null,
       chainProblem: watcher.state.trouble !== null,
     })
@@ -81,10 +81,11 @@ export function createApp({ config, invoices, payouts, watcher, fees, provider, 
   app.get('/api/pay/:id/fee-link', async (c) => {
     const from = c.req.query('from')?.trim()
     if (!provider) return c.json({ error: 'No energy seller is set.' }, 404)
-    if ((await publicInvoice(c.req.param('id')))?.status !== 'open') return c.json({ error: 'This invoice is not open.' }, 409)
+    const invoice = await publicInvoice(c.req.param('id'))
+    if (invoice?.status !== 'open') return c.json({ error: 'This invoice is not open.' }, 409)
     if (!isTronAddress(from)) return c.json({ error: 'This is not a valid TRON address.' }, 400)
-    if (from === config.receiveAddress) return c.json({ error: 'This is the address of the shop. Write the address of your own wallet.' }, 400)
-    return c.json({ link: provider.orderLink({ from, to: config.receiveAddress }) })
+    if (from === invoice.payTo) return c.json({ error: 'This is the address of the shop. Write the address of your own wallet.' }, 400)
+    return c.json({ link: provider.orderLink({ from, to: invoice.payTo }) })
   })
 
   // For your own code: creates an invoice from another program. Off until API_TOKEN is set.
@@ -182,7 +183,7 @@ export function createApp({ config, invoices, payouts, watcher, fees, provider, 
     app.post('/api/demo/pay/:id', csrf(), async (c) => {
       const invoice = await publicInvoice(c.req.param('id'))
       if (invoice?.status !== 'open') return c.json({ error: 'This invoice is not open.' }, 409)
-      demoChain.add({ txid: randomBytes(32).toString('hex'), to: config.receiveAddress, units: parseUsdt(invoice.amount) })
+      demoChain.add({ txid: randomBytes(32).toString('hex'), to: invoice.payTo, units: parseUsdt(invoice.amount) })
       await watcher.check({ force: true })
       return c.json({ ok: true })
     })

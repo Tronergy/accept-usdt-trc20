@@ -41,6 +41,11 @@ create unique index if not exists payouts_waiting on payouts (address, units) wh
 create table if not exists cursors (name text primary key, at bigint not null);
 alter table invoices add column if not exists tried_at bigint;
 alter table invoices add column if not exists claimed_until bigint;
+alter table invoices add column if not exists network text;
+alter table invoices add column if not exists pay_to text;
+alter table received add column if not exists network text;
+alter table received add column if not exists to_address text;
+alter table payouts add column if not exists network text;
 `
 
 export async function openDatabase({ databaseUrl, dataDir, demo }) {

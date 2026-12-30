@@ -16,13 +16,15 @@ function within(limit, work) {
   return Promise.race([work, tooLong]).finally(() => clearTimeout(timer))
 }
 
-export function createInvoices({ db, now = Date.now }) {
+/** An invoice keeps the network and the address that its customer saw, also when the settings change later. */
+export function createInvoices({ db, network, receiveAddress, now = Date.now }) {
   const view = (row) => ({
     id: row.id,
     reference: row.reference,
     title: row.title,
     price: formatUsdt(row.base_units),
     amount: formatUsdt(row.amount_units),
+    payTo: row.pay_to,
     createdAt: Number(row.created_at),
     expiresAt: Number(row.expires_at),
     status: row.paid_tx ? 'paid' : Number(row.expires_at) <= now() ? 'expired' : 'open',
@@ -48,6 +50,7 @@ export function createInvoices({ db, now = Date.now }) {
       if (reference !== null && (typeof reference !== 'string' || !reference || reference.length > 200)) throw new TypeError('A reference has 1 to 200 characters.')
 
       const same = (row) => {
+        if (row.network !== network) throw new TypeError('This reference already belongs to an invoice on another network.')
         if (BigInt(row.base_units) !== base || row.title !== name) throw new TypeError('This reference already belongs to another invoice.')
         return view(row)
       }
@@ -74,8 +77,8 @@ export function createInvoices({ db, now = Date.now }) {
         const units = pick[randomInt(pick.length)]
         try {
           const [row] = await db.query(
-            'insert into invoices (id, reference, title, base_units, amount_units, created_at, expires_at) values ($1, $2, $3, $4, $5, $6, $7) returning *',
-            [randomBytes(16).toString('base64url'), reference, name, base.toString(), units.toString(), time, time + Math.round(hours * 3_600_000)],
+            'insert into invoices (id, reference, title, base_units, amount_units, created_at, expires_at, network, pay_to) values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning *',
+            [randomBytes(16).toString('base64url'), reference, name, base.toString(), units.toString(), time, time + Math.round(hours * 3_600_000), network, receiveAddress],
           )
           return view(row)
         } catch (error) {
@@ -88,30 +91,30 @@ export function createInvoices({ db, now = Date.now }) {
     },
 
     async get(id) {
-      const [row] = await db.query('select * from invoices where id = $1', [id])
+      const [row] = await db.query('select * from invoices where id = $1 and network = $2', [id, network])
       return row ? view(row) : null
     },
 
-    list: async () => (await db.query('select * from invoices order by created_at desc limit 200')).map(view),
+    list: async () => (await db.query('select * from invoices where network = $1 order by created_at desc limit 200', [network])).map(view),
 
     /** The invoice that waits for exactly this amount and existed before the transfer. */
-    async waitingFor({ units, at }) {
-      const [row] = await db.query('select * from invoices where amount_units = $1 and paid_tx is null and not released and created_at <= $2', [units.toString(), at + CLOCK_SLACK])
+    async waitingFor({ units, at, to }) {
+      const [row] = await db.query('select * from invoices where amount_units = $1 and paid_tx is null and not released and created_at <= $2 and network = $3 and pay_to = $4', [units.toString(), at + CLOCK_SLACK, network, to])
       return row ? view(row) : null
     },
 
     /** From when on transfers matter. A paid invoice counts too for a while, because a customer can pay it twice. */
-    oldestWaiting: async () => {
-      const [row] = await db.query('select min(created_at) as at from invoices where (paid_tx is null and not released) or paid_at > $1', [now() - HOLD])
-      return row.at === null ? null : Number(row.at)
+    waitingAddresses: async () => {
+      const rows = await db.query('select pay_to, min(created_at) as at from invoices where network = $2 and ((paid_tx is null and not released) or paid_at > $1) group by pay_to', [now() - HOLD, network])
+      return rows.map((row) => ({ address: row.pay_to, oldest: Number(row.at) }))
     },
 
     /** Saves a checked payment. The transaction ID and the invoice can each be used once. */
-    settle: ({ invoiceId, txid, from, units, at }) =>
+    settle: ({ invoiceId, txid, from, to, units, at }) =>
       db.transaction(async (query) => {
         const added = await query(
-          'insert into received (txid, from_address, units, at, invoice_id) values ($1, $2, $3, $4, $5) on conflict (txid) do nothing returning txid',
-          [txid, from, units.toString(), at, invoiceId],
+          'insert into received (txid, from_address, units, at, invoice_id, network, to_address) values ($1, $2, $3, $4, $5, $6, $7) on conflict (txid) do nothing returning txid',
+          [txid, from, units.toString(), at, invoiceId, network, to],
         )
         if (added.length === 0) return false
         const paid = await query('update invoices set paid_tx = $2, paid_from = $3, paid_at = $4 where id = $1 and paid_tx is null returning id', [invoiceId, txid, from, at])
@@ -120,18 +123,18 @@ export function createInvoices({ db, now = Date.now }) {
       }),
 
     /** Money that came without a matching invoice. A person has to look at it. */
-    keepUnmatched: ({ txid, from, units, at, note }) =>
-      db.query('insert into received (txid, from_address, units, at, note) values ($1, $2, $3, $4, $5) on conflict (txid) do nothing', [txid, from, units.toString(), at, note]),
+    keepUnmatched: ({ txid, from, to, units, at, note }) =>
+      db.query('insert into received (txid, from_address, units, at, note, network, to_address) values ($1, $2, $3, $4, $5, $6, $7) on conflict (txid) do nothing', [txid, from, units.toString(), at, note, network, to]),
 
     isKnown: async (txid) => (await db.query('select 1 from received where txid = $1', [txid])).length > 0,
 
     async received(txid) {
-      const [row] = await db.query('select units from received where txid = $1 and invoice_id is null and not closed', [txid])
-      return row ? { units: BigInt(row.units) } : null
+      const [row] = await db.query('select units, to_address from received where txid = $1 and invoice_id is null and not closed', [txid])
+      return row ? { units: BigInt(row.units), to: row.to_address } : null
     },
 
     unmatched: async () =>
-      (await db.query('select * from received where invoice_id is null and not closed order by at desc limit 200')).map((row) => ({
+      (await db.query('select * from received where invoice_id is null and not closed and network = $1 order by at desc limit 200', [network])).map((row) => ({
         txid: row.txid,
         from: row.from_address,
         amount: formatUsdt(row.units),
@@ -144,7 +147,7 @@ export function createInvoices({ db, now = Date.now }) {
       db.transaction(async (query) => {
         const [money] = await query('select * from received where txid = $1 and invoice_id is null and not closed for update', [txid])
         if (!money) throw new TypeError('This payment is not in the list any more.')
-        const paid = await query('update invoices set paid_tx = $2, paid_from = $3, paid_at = $4 where id = $1 and paid_tx is null returning id', [invoiceId, txid, money.from_address, money.at])
+        const paid = await query('update invoices set paid_tx = $2, paid_from = $3, paid_at = $4 where id = $1 and paid_tx is null and network = $5 returning id', [invoiceId, txid, money.from_address, money.at, network])
         if (paid.length === 0) throw new TypeError('This invoice is paid already or does not exist.')
         await query('update received set invoice_id = $2 where txid = $1', [txid, invoiceId])
       }),
@@ -153,7 +156,7 @@ export function createInvoices({ db, now = Date.now }) {
 
     /** Runs onPaid for paid invoices, first those that were never tried. One that takes longer than `limit` counts as failed. */
     async handle(onPaid, limit = 60_000) {
-      const rows = await db.query('select id from invoices where paid_tx is not null and handled_at is null order by coalesce(tried_at, 0), paid_at limit 50')
+      const rows = await db.query('select id from invoices where paid_tx is not null and handled_at is null and network = $1 order by coalesce(tried_at, 0), paid_at limit 50', [network])
       for (const { id } of rows) {
         // The claim keeps a second copy of the app away while this one works. After a crash it ends by itself.
         const [row] = await db.query(

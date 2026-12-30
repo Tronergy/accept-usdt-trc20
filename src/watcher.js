@@ -54,7 +54,7 @@ export function createWatcher({ db, chain, invoices, payouts, config, onPaid, mi
       await invoices.keepUnmatched({ ...transfer, note: 'No invoice waits for this amount.' })
       return true
     }
-    const verdict = await chain.verify({ txid: transfer.txid, to: config.receiveAddress, units: transfer.units })
+    const verdict = await chain.verify({ txid: transfer.txid, to: transfer.to, units: transfer.units })
     if (verdict.ok) {
       await invoices.settle({ invoiceId: invoice.id, ...transfer })
       return true
@@ -90,7 +90,10 @@ export function createWatcher({ db, chain, invoices, payouts, config, onPaid, mi
   async function scan() {
     try {
       const network = config.network
-      const incoming = await read({ name: `in:${network}:${config.receiveAddress}`, address: config.receiveAddress, direction: 'in', oldest: await invoices.oldestWaiting(), take: takeIncoming })
+      let incoming = false
+      for (const { address, oldest } of await invoices.waitingAddresses()) {
+        if (await read({ name: `in:${network}:${address}`, address, direction: 'in', oldest, take: takeIncoming })) incoming = true
+      }
       const outgoing = await read({ name: `out:${network}:${config.payoutAddress}`, address: config.payoutAddress, direction: 'out', oldest: await payouts.oldestWaiting(), take: takeOutgoing })
       // Without this the page would only say "Waiting for your payment" to somebody who has paid.
       if (incoming || outgoing) throw new Error('A payment is there, but the nodes cannot confirm it yet')
@@ -113,7 +116,7 @@ export function createWatcher({ db, chain, invoices, payouts, config, onPaid, mi
     async confirm(txid) {
       const money = await invoices.received(txid)
       if (!money) throw new TypeError('This payment is not in the list any more.')
-      const verdict = await chain.verify({ txid, to: config.receiveAddress, units: money.units })
+      const verdict = await chain.verify({ txid, to: money.to, units: money.units })
       if (verdict.ok) return
       if (TRY_AGAIN.has(verdict.reason)) throw new TypeError('TRON could not confirm this payment now. Nothing was changed. Try again in a minute.')
       throw new TypeError(`This is not a real payment of this amount. The nodes say: ${verdict.reason}. Do not deliver for it.`)

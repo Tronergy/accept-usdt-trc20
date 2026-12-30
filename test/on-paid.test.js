@@ -20,7 +20,7 @@ test('50 invoices whose onPaid always fails do not hold back number 51', async (
   const seen = []
   const { db, scan } = await openDesk({ onPaid: (invoice) => { if (invoice.title === 'bad') throw new Error('no'); seen.push(invoice.title) } })
   for (let index = 0; index <= 50; index++) {
-    await db.query('insert into invoices (id, title, base_units, amount_units, created_at, expires_at, paid_tx, paid_at) values ($1, $2, 1, $3, 1, 2, $1, $3)', [`i${index}`, index === 50 ? 'good' : 'bad', index])
+    await db.query('insert into invoices (id, title, base_units, amount_units, created_at, expires_at, paid_tx, paid_at, network) values ($1, $2, 1, $3, 1, 2, $1, $3, $4)', [`i${index}`, index === 50 ? 'good' : 'bad', index, 'mainnet'])
   }
   await scan()
   await scan()
