@@ -104,11 +104,12 @@ export function createApp({ config, invoices, payouts, watcher, fees, provider, 
   guarded.post('/login', async (c) => {
     failures = failures.filter((time) => time > Date.now() - 60_000)
     if (failures.length >= 10) return c.json({ error: 'Too many attempts. Wait one minute.' }, 429)
+    // Counted before the password is read: otherwise many requests at the same moment all pass the line above.
+    const attempt = Date.now()
+    failures.push(attempt)
     const { password } = await readBody(c)
-    if (typeof password !== 'string' || !sameSecret(password, config.adminPassword)) {
-      failures.push(Date.now())
-      return c.json({ error: 'Wrong password.' }, 401)
-    }
+    if (typeof password !== 'string' || !sameSecret(password, config.adminPassword)) return c.json({ error: 'Wrong password.' }, 401)
+    failures.splice(failures.indexOf(attempt), 1)
     const secure = new URL(c.req.url).protocol === 'https:' || c.req.header('x-forwarded-proto') === 'https'
     setCookie(c, 'session', sessions.issue(), { httpOnly: true, sameSite: 'Lax', secure, path: '/', maxAge: sessions.seconds })
     return c.json({ ok: true })
