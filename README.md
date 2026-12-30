@@ -22,7 +22,7 @@ npm install
 npm start
 ```
 
-Open http://localhost:3000 and sign in with the password from the terminal. Without settings it is a demo: you can make an invoice and simulate its payment, and no real address is shown.
+Open http://localhost:3000 and sign in with the password from the terminal. Without settings it is a demo: you can make an invoice and simulate its payment, and no real address is shown. The demo does not run `src/on-paid.js`.
 
 On Replit, open [replit.com/import](https://replit.com/import), choose GitHub and paste the address of this repository.
 

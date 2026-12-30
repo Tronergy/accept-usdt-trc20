@@ -5,12 +5,12 @@ import { createDemoChain } from './demo-chain.js'
 import { feeProvider } from './fee-provider.js'
 import { createFees } from './fees.js'
 import { createInvoices } from './invoices.js'
-import { onPaid as defaultOnPaid } from './on-paid.js'
+import { onPaid as realOnPaid, onPaidInDemo } from './on-paid.js'
 import { createPayouts } from './payouts.js'
 import { createWatcher } from './watcher.js'
 
 /** Puts all parts together. The tests use it with their own chain. */
-export async function setUp(config, { chain, onPaid = defaultOnPaid, minGap, db: givenDb } = {}) {
+export async function setUp(config, { chain, onPaid = config.demo ? onPaidInDemo : realOnPaid, minGap, db: givenDb } = {}) {
   const demoChain = config.demo ? createDemoChain() : null
   const db = givenDb ?? await openDatabase(config)
   const invoices = createInvoices({ db })

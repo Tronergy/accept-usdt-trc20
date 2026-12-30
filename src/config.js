@@ -23,6 +23,9 @@ export function readConfig(env = process.env) {
   // Without a receiving address the app runs as a demo: no node is asked and no real address is shown.
   const receiveAddress = env.RECEIVE_ADDRESS?.trim() || null
   const demo = receiveAddress === null
+  // A lost secret must not turn a real shop into a demo, where everybody can simulate a payment.
+  const real = ['API_TOKEN', 'DATABASE_URL', 'PAYOUT_ADDRESS', 'TRONGRID_API_KEY'].filter((name) => env[name]?.trim())
+  if (demo && real.length > 0) throw new Error(`RECEIVE_ADDRESS is missing, but ${real.join(' and ')} is set. Set RECEIVE_ADDRESS to take real payments, or remove the others to see the demo.`)
   if (!demo && !isTronAddress(receiveAddress)) throw new Error('RECEIVE_ADDRESS is not a valid TRON address. Copy it again from your wallet.')
 
   const payoutAddress = env.PAYOUT_ADDRESS?.trim() || receiveAddress
