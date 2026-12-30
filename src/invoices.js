@@ -10,6 +10,12 @@ const TAILS = Array.from({ length: 99 }, (_, index) => index + 1).filter((tail) 
 /** Block times and the clock of this server can differ a little. */
 const CLOCK_SLACK = 10_000
 
+function within(limit, work) {
+  let timer
+  const tooLong = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`onPaid took longer than ${limit / 1000} seconds`)), limit) })
+  return Promise.race([work, tooLong]).finally(() => clearTimeout(timer))
+}
+
 export function createInvoices({ db, now = Date.now }) {
   const view = (row) => ({
     id: row.id,
@@ -144,13 +150,21 @@ export function createInvoices({ db, now = Date.now }) {
 
     close: (txid) => db.query('update received set closed = true where txid = $1 and invoice_id is null', [txid]),
 
-    async handle(onPaid) {
-      const rows = await db.query('select * from invoices where paid_tx is not null and handled_at is null order by paid_at limit 50')
-      for (const row of rows) {
+    /** Runs onPaid for paid invoices, first those that were never tried. One that takes longer than `limit` counts as failed. */
+    async handle(onPaid, limit = 60_000) {
+      const rows = await db.query('select id from invoices where paid_tx is not null and handled_at is null order by coalesce(tried_at, 0), paid_at limit 50')
+      for (const { id } of rows) {
+        // The claim keeps a second copy of the app away while this one works. After a crash it ends by itself.
+        const [row] = await db.query(
+          'update invoices set tried_at = $2, claimed_until = $3 where id = $1 and handled_at is null and coalesce(claimed_until, 0) < $2 returning *',
+          [id, now(), now() + limit + 5_000],
+        )
+        if (!row) continue
         try {
-          await onPaid(view(row))
+          await within(limit, onPaid(view(row)))
           await db.query('update invoices set handled_at = $2 where id = $1', [row.id, now()])
         } catch (error) {
+          await db.query('update invoices set claimed_until = null where id = $1', [row.id])
           console.error(`onPaid failed for invoice ${row.id}, it runs again later:`, error)
         }
       }

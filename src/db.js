@@ -39,6 +39,8 @@ create table if not exists payouts (
 );
 create unique index if not exists payouts_waiting on payouts (address, units) where paid_tx is null and cancelled_at is null;
 create table if not exists cursors (name text primary key, at bigint not null);
+alter table invoices add column if not exists tried_at bigint;
+alter table invoices add column if not exists claimed_until bigint;
 `
 
 export async function openDatabase({ databaseUrl, dataDir, demo }) {

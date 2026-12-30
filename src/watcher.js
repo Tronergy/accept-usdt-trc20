@@ -7,7 +7,7 @@ const DUST = 10_000n
 const TROUBLE_AFTER = 60_000
 const TRY_AGAIN = new Set(['not_found', 'not_final', 'node_unavailable'])
 
-export function createWatcher({ db, chain, invoices, payouts, config, onPaid, minGap = 5_000, now = Date.now }) {
+export function createWatcher({ db, chain, invoices, payouts, config, onPaid, minGap = 5_000, handleWait = 5_000, now = Date.now }) {
   const readCursor = async (name) => {
     const [row] = await db.query('select at from cursors where name = $1', [name])
     return row ? Number(row.at) : null
@@ -85,6 +85,7 @@ export function createWatcher({ db, chain, invoices, payouts, config, onPaid, mi
   }
   let running = null
   let startedAt = 0
+  let handling = null
 
   async function scan() {
     try {
@@ -99,7 +100,11 @@ export function createWatcher({ db, chain, invoices, payouts, config, onPaid, mi
       state.error = error.message
       console.error('Could not read the chain, trying again soon:', error.message)
     }
-    await invoices.handle(onPaid).catch((error) => console.error('Could not run onPaid:', error.message))
+    handling ??= invoices.handle(onPaid).catch((error) => console.error('Could not run onPaid:', error.message)).finally(() => { handling = null })
+    // Slow code of the shop goes on by itself. It must not stop the search for the next payments.
+    let timer
+    await Promise.race([handling, new Promise((resolve) => { timer = setTimeout(resolve, handleWait) })])
+    clearTimeout(timer)
   }
 
   return {
