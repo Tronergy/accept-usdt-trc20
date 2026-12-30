@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { isTronAddress } from './address.js'
+import { isUsdtContract } from './config.js'
 import { isDuplicate } from './db.js'
 import { formatUsdt, parseUsdt } from './money.js'
 
@@ -22,6 +23,7 @@ export function parsePayoutList(text, { ownAddress }) {
     const [name, address, amount] = cells
     if (!name || name.length > 100) return errors.push({ line: number, message: 'The name is missing or too long.' })
     if (!isTronAddress(address)) return errors.push({ line: number, message: 'This is not a valid TRON address. One wrong letter is enough.' })
+    if (isUsdtContract(address)) return errors.push({ line: number, message: 'This is the address of the USDT contract. Money sent there is lost.' })
     if (address === ownAddress) return errors.push({ line: number, message: 'This is your own payout wallet.' })
     let units
     try {

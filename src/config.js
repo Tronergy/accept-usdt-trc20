@@ -16,6 +16,9 @@ const NETWORKS = {
   },
 }
 
+/** USDT sent to its own contract is lost. People copy this address by mistake, because it is named USDT. */
+export const isUsdtContract = (address) => Object.values(NETWORKS).some(({ usdt }) => usdt === address)
+
 export function readConfig(env = process.env) {
   const network = env.TRON_NETWORK?.trim() || 'mainnet'
   if (!NETWORKS[network]) throw new Error(`TRON_NETWORK must be mainnet or nile, not "${network}".`)
@@ -30,6 +33,8 @@ export function readConfig(env = process.env) {
 
   const payoutAddress = env.PAYOUT_ADDRESS?.trim() || receiveAddress
   if (!demo && !isTronAddress(payoutAddress)) throw new Error('PAYOUT_ADDRESS is not a valid TRON address. Copy it again from your wallet.')
+
+  if (isUsdtContract(receiveAddress) || isUsdtContract(payoutAddress)) throw new Error('This is the address of the USDT contract, not of your wallet. Copy the address for receiving from your wallet.')
 
   const adminPassword = env.ADMIN_PASSWORD || null
   if (adminPassword && adminPassword.length < 12) throw new Error('ADMIN_PASSWORD needs at least 12 characters.')
