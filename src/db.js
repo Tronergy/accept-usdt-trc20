@@ -84,14 +84,17 @@ ${sql}`),
 
 async function openPglite(dataDir) {
   const { PGlite } = await import('@electric-sql/pglite')
-  if (dataDir) (await import('node:fs')).mkdirSync(dataDir, { recursive: true })
-  const lite = await PGlite.create(dataDir ? `${dataDir}/pglite` : undefined)
+  const unlock = dataDir ? await (await import('./lock.js')).lockFolder(dataDir) : () => {}
+  const lite = await PGlite.create(dataDir ? `${dataDir}/pglite` : undefined).catch((error) => {
+    unlock()
+    throw error
+  })
   return {
     kind: 'pglite',
     query: async (sql, values = []) => (await lite.query(sql, values)).rows,
     script: (sql) => lite.exec(sql),
     transaction: (work) => lite.transaction((tx) => work(async (sql, values = []) => (await tx.query(sql, values)).rows)),
-    close: () => lite.close(),
+    close: () => lite.close().finally(unlock),
   }
 }
 
